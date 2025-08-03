@@ -4,6 +4,7 @@ import express from "express";
 import { DownloadManager } from "./downloader/downloadManager.ts";
 
 const app = express();
+app.use(express.json());
 
 if (import.meta.main) {
   const DM = new DownloadManager("./downloads");
