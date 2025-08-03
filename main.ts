@@ -38,14 +38,23 @@ class DownloadManager {
   }
 
   startDownload(url: string) {
-    this.downloads.push(DownloadFile.fromDownload(url, this.downloadDirectory));
+    const downloadFile = DownloadFile.fromDownload(url, this.downloadDirectory);
+    this.downloads.push(downloadFile);
+    return downloadFile;
+  }
+
+  startDownloads(urls: string[]) {
+    return urls.map(this.startDownload);
   }
 }
 
 // Learn more at https://docs.deno.com/runtime/manual/examples/module_metadata#concepts
 if (import.meta.main) {
   const DM = new DownloadManager("./downloads");
-  DM.startDownload(
-    "https://cdn.pixabay.com/video/2025/03/08/263305_small.mp4?download",
+  DM.startDownloads(
+    [
+      "https://cdn.pixabay.com/video/2025/03/08/263305_small.mp4?download",
+      "https://cdn.pixabay.com/video/2025/07/22/292827.mp4?download",
+    ],
   );
 }
