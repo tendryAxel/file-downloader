@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { Downloader } from "nodejs-file-downloader";
 
 class DownloadFile {
+  id: string;
   url: string;
   progression: number;
 
   constructor(url: string) {
+    this.id = randomUUID();
     this.url = url;
     this.progression = 0;
   }
@@ -26,6 +29,10 @@ class DownloadFile {
 
     return downloadFile;
   }
+
+  eqId(id: string) {
+    return id === this.id;
+  }
 }
 
 export class DownloadManager {
@@ -45,5 +52,9 @@ export class DownloadManager {
 
   startDownloads(urls: string[]) {
     return urls.map((url) => this.startDownload(url));
+  }
+
+  findById(id: string) {
+    return this.downloads.find((downloadFile) => downloadFile.eqId(id));
   }
 }

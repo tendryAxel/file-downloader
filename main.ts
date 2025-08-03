@@ -10,14 +10,16 @@ if (import.meta.main) {
   const DM = new DownloadManager("./downloads");
 
   app.post("/", (req, res) => {
-    const url = req.body.url;
-    res.send("Start downloading for " + url);
-    DM.startDownload(url);
+    res.send(DM.startDownload(req.body.url));
   });
 
   app.get("/downloads", (_req, res) => {
-      res.send(DM.downloads);
-  })
+    res.send(DM.downloads);
+  });
+
+  app.get("/:id", (req, res) => {
+    res.send(DM.findById(req.params.id));
+  });
 
   app.listen(8000);
   console.log(`Server is running on http://localhost:8000`);
