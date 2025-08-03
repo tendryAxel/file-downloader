@@ -26,7 +26,11 @@ class DownloadFile {
         _chunk: object,
         _remainingSize: number,
       ) => {
-        if (sendProgression) sendProgression(`${downloadFile.id} - ${percentage}`);
+        if (sendProgression) {
+          sendProgression(`${downloadFile.id} - ${percentage}`);
+        } else {
+          console.warn("send progression function not set");
+        }
         console.log("url: ", url, " - ", percentage, " %");
         downloadFile.progression = Number(percentage);
       },
