@@ -44,6 +44,6 @@ export class DownloadManager {
   }
 
   startDownloads(urls: string[]) {
-    return urls.map(this.startDownload);
+    return urls.map((url) => this.startDownload(url));
   }
 }

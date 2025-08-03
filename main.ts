@@ -1,12 +1,19 @@
+// @ts-types="npm:@types/express@4.17.15"
+import express from "express";
+
 import { DownloadManager } from "./downloader/downloadManager.ts";
+
+const app = express();
 
 if (import.meta.main) {
   const DM = new DownloadManager("./downloads");
 
-  DM.startDownloads(
-    [
-      "https://cdn.pixabay.com/video/2025/03/08/263305_small.mp4?download",
-      "https://cdn.pixabay.com/video/2025/07/22/292827.mp4?download",
-    ],
-  );
+  app.post("/", (req, res) => {
+    const url = req.body.url;
+    res.send("Start downloading for " + url);
+    DM.startDownload(url);
+  });
+
+  app.listen(8000);
+  console.log(`Server is running on http://localhost:8000`);
 }
