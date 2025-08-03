@@ -21,6 +21,37 @@ if (import.meta.main) {
     res.send(DM.findById(req.params.id));
   });
 
-  app.listen(8000);
-  console.log(`Server is running on http://localhost:8000`);
+  const port = 8001;
+  app.listen(port);
+
+  Deno.serve((req) => {
+    if (req.headers.get("upgrade") != "websocket") {
+      return new Response(null, { status: 426 });
+    }
+
+    const { socket, response } = Deno.upgradeWebSocket(req);
+
+    socket.addEventListener("open", () => {
+      console.log("a client connected!");
+    });
+
+    socket.addEventListener("message", (event) => {
+      const message: string = event.data;
+      if (message === "ping") {
+        socket.send("pong");
+      }
+
+      const idPrefix = "id: ";
+      if (message.startsWith(idPrefix)) {
+        socket.send(
+          DM.findById(message.slice(idPrefix.length, message.length))?.progression
+            ?.toString() ?? "not found",
+        );
+      }
+    });
+
+    return response;
+  });
+
+  console.log(`Server is running on http://localhost:` + port);
 }
