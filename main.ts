@@ -1,9 +1,11 @@
 // @ts-types="npm:@types/express@4.17.15"
 import express from "express";
+// @ts-types="npm:@types/express-ws"
+import expressWs from "express-ws";
 
 import { DownloadManager } from "./downloader/downloadManager.ts";
 
-const app = express();
+const app = expressWs(express()).app;
 app.use(express.json());
 
 if (import.meta.main) {
@@ -21,37 +23,16 @@ if (import.meta.main) {
     res.send(DM.findById(req.params.id));
   });
 
-  const port = 8001;
-  app.listen(port);
-
-  Deno.serve((req) => {
-    if (req.headers.get("upgrade") != "websocket") {
-      return new Response(null, { status: 426 });
-    }
-
-    const { socket, response } = Deno.upgradeWebSocket(req);
-
-    socket.addEventListener("open", () => {
-      console.log("a client connected!");
+  app.ws("/ws", (ws, _req) => {
+    ws.on("message", function (msg) {
+      this.send(msg);
     });
-
-    socket.addEventListener("message", (event) => {
-      const message: string = event.data;
-      if (message === "ping") {
-        socket.send("pong");
-      }
-
-      const idPrefix = "id: ";
-      if (message.startsWith(idPrefix)) {
-        socket.send(
-          DM.findById(message.slice(idPrefix.length, message.length))?.progression
-            ?.toString() ?? "not found",
-        );
-      }
-    });
-
-    return response;
+    DM.sendProgression = (progression: string) => ws.send(progression);
+    console.log("socket", "Client connected!");
   });
+
+  const port = 8000;
+  app.listen(port);
 
   console.log(`Server is running on http://localhost:` + port);
 }

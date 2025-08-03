@@ -6,6 +6,7 @@
     "@std/assert": "jsr:@std/assert@1",
     "@types/express": "npm:@types/express@4.17.15",
     "express": "npm:express@^5.1.0",
+    "express-ws": "npm:express-ws@^5.0.2",
     "nodejs-file-downloader": "npm:nodejs-file-downloader@^4.13.0"
   }
 }
