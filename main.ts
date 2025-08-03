@@ -14,6 +14,10 @@ if (import.meta.main) {
     DM.startDownload(url);
   });
 
+  app.get("/downloads", (_req, res) => {
+      res.send(DM.downloads);
+  })
+
   app.listen(8000);
   console.log(`Server is running on http://localhost:8000`);
 }
