@@ -8,6 +8,24 @@ class DownloadFile {
     this.url = url;
     this.progression = 0;
   }
+
+  static fromDownload(url: string, downloadDirectory: string) {
+    const downloadFile = new DownloadFile(url);
+    new Downloader({
+      url,
+      directory: downloadDirectory,
+      onProgress: (
+        percentage: string,
+        _chunk: object,
+        _remainingSize: number,
+      ) => {
+        console.log("url: ", url, " - ", percentage, " %");
+        downloadFile.progression = Number(percentage);
+      },
+    }).download();
+
+    return downloadFile;
+  }
 }
 
 class DownloadManager {
@@ -20,20 +38,7 @@ class DownloadManager {
   }
 
   startDownload(url: string) {
-    const downloadFile = new DownloadFile(url);
-    new Downloader({
-      url,
-      directory: this.downloadDirectory,
-      onProgress: (
-        percentage: string,
-        _chunk: object,
-        _remainingSize: number,
-      ) => {
-        console.log("url: ", url, " - ", percentage, " %");
-        downloadFile.progression = Number(percentage);
-      },
-    }).download();
-    this.downloads.push(downloadFile);
+    this.downloads.push(DownloadFile.fromDownload(url, this.downloadDirectory));
   }
 }
 
