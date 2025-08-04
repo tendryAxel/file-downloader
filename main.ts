@@ -3,36 +3,27 @@ import express from "express";
 // @ts-types="npm:@types/express-ws"
 import expressWs from "express-ws";
 
-import { DownloadManager } from "./downloader/downloadManager.ts";
+import downloaderController from "./src/controller/dowloaderController.ts";
+import { downloadManager } from "./src/services/downloadService.ts";
+
+const port = 8000;
 
 const app = expressWs(express()).app;
 app.use(express.json());
 
 if (import.meta.main) {
-  const DM = new DownloadManager("./downloads");
-
-  app.post("/", (req, res) => {
-    res.send(DM.startDownload(req.body.url));
-  });
-
-  app.get("/downloads", (_req, res) => {
-    res.send(DM.downloads);
-  });
-
-  app.get("/:id", (req, res) => {
-    res.send(DM.findById(req.params.id));
-  });
+  app.use("/downloads", downloaderController);
 
   app.ws("/ws", (ws, _req) => {
     ws.on("message", function (msg) {
       this.send(msg);
     });
-    DM.sendProgression = (progression: string) => ws.send(progression);
+    downloadManager.sendProgression = (progression: string) => {
+      ws.send(progression);
+    };
     console.log("socket", "Client connected!");
   });
 
-  const port = 8000;
   app.listen(port);
-
   console.log(`Server is running on http://localhost:` + port);
 }
