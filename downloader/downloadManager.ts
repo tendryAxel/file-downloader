@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Downloader } from "nodejs-file-downloader";
+import { downloadManager } from "../src/services/downloadService.ts";
 
 class DownloadFile {
   id: string;
   url: string;
   progression: number;
+  localFilePath?: string;
 
   constructor(url: string) {
     this.id = randomUUID();
@@ -34,7 +36,15 @@ class DownloadFile {
         console.log("url: ", url, " - ", percentage, " %");
         downloadFile.progression = Number(percentage);
       },
-    }).download();
+    })
+      .download()
+      .then((e) => {
+        downloadFile.localFilePath = e.filePath ??
+          downloadManager.downloadDirectory;
+      })
+      .catch((r) => {
+        console.error("downloadFile failed to download directory. Error: ", r);
+      });
 
     return downloadFile;
   }
