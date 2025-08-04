@@ -85,4 +85,12 @@ export class DownloadManager {
   findById(id: string) {
     return this.downloads.find((downloadFile) => downloadFile.eqId(id));
   }
+
+  getById(id: string) {
+    const downloadFile = this.findById(id);
+    if (!downloadFile) {
+      throw new Error("downloadFile not found");
+    }
+    return downloadFile;
+  }
 }

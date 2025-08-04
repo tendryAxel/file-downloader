@@ -5,6 +5,7 @@ import expressWs from "express-ws";
 
 import downloaderController from "./src/controller/dowloaderController.ts";
 import { downloadManager } from "./src/services/downloadService.ts";
+import videoController from "./src/controller/videoController.ts";
 
 const port = 8000;
 
@@ -13,6 +14,7 @@ app.use(express.json());
 
 if (import.meta.main) {
   app.use("/downloads", downloaderController);
+  app.use("/videos", videoController);
 
   app.ws("/ws", (ws, _req) => {
     ws.on("message", function (msg) {
