@@ -12,6 +12,7 @@ const port = 8000;
 
 const app = expressWs(express()).app;
 app.use(express.json());
+app.set("view engine", "pug");
 
 setup();
 
@@ -27,6 +28,15 @@ if (import.meta.main) {
       ws.send(progression);
     };
     console.log("socket", "Client connected!");
+  });
+
+  app.get("/render/:id", (req, res) => {
+    res.render(
+      "index",
+      {
+        src: `${req.url.split("/render")[0]}/videos/${req.params.id}`,
+      },
+    );
   });
 
   app.listen(port);
