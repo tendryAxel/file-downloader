@@ -129,3 +129,4 @@ fabric.properties
 
 # dowloads folder
 downloads/
+db/

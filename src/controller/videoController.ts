@@ -6,11 +6,11 @@ import * as fs from "node:fs";
 const router = express.Router();
 
 router.get("/:id", (req, res) => {
-  const { localFilePath } = downloadManager.getById(req.params.id);
-  if (!localFilePath) {
+  const { localPath } = downloadManager.getById(req.params.id);
+  if (!localPath) {
     throw new Error("no localFilePath found");
   }
-  const stat = fs.statSync(localFilePath);
+  const stat = fs.statSync(localPath);
   const fileSize = stat.size;
   const range = req.headers.range;
 
@@ -20,7 +20,7 @@ router.get("/:id", (req, res) => {
       "Content-Length": fileSize,
       "Content-Type": "video/mp4",
     });
-    fs.createReadStream(localFilePath).pipe(res);
+    fs.createReadStream(localPath).pipe(res);
   } else {
     // Parse Range header
     const parts = range.replace(/bytes=/, "").split("-");
@@ -28,7 +28,7 @@ router.get("/:id", (req, res) => {
     const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
     const chunkSize = end - start + 1;
 
-    const stream = fs.createReadStream(localFilePath, { start, end });
+    const stream = fs.createReadStream(localPath, { start, end });
     res.writeHead(206, {
       "Content-Range": `bytes ${start}-${end}/${fileSize}`,
       "Accept-Ranges": "bytes",

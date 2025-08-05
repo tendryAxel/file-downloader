@@ -6,11 +6,14 @@ import expressWs from "express-ws";
 import downloaderController from "./src/controller/dowloaderController.ts";
 import { downloadManager } from "./src/services/downloadService.ts";
 import videoController from "./src/controller/videoController.ts";
+import setup from "./setup.ts";
 
 const port = 8000;
 
 const app = expressWs(express()).app;
 app.use(express.json());
+
+setup();
 
 if (import.meta.main) {
   app.use("/downloads", downloaderController);

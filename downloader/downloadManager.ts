@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { Downloader } from "nodejs-file-downloader";
 import { downloadManager } from "../src/services/downloadService.ts";
+import { Repository } from "../src/repository/connection.ts";
+import { FileModel } from "../src/repository/models/fileModel.ts";
+import { fileModelRepository } from "../src/repository/fileRepoository.ts";
+import { SetupAble } from "../src/utils.ts";
 
 class DownloadFile {
   id: string;
@@ -17,6 +21,7 @@ class DownloadFile {
   static fromDownload(
     url: string,
     downloadDirectory: string,
+    fileRepository: Repository<FileModel>,
     sendProgression?: (progression: string) => void,
   ): DownloadFile {
     const downloadFile = new DownloadFile(url);
@@ -41,6 +46,10 @@ class DownloadFile {
       .then((e) => {
         downloadFile.localFilePath = e.filePath ??
           downloadManager.downloadDirectory;
+        fileRepository.save({
+          ...downloadFile,
+          localPath: downloadFile.localFilePath,
+        });
       })
       .catch((r) => {
         console.error("downloadFile failed to download directory. Error: ", r);
@@ -48,33 +57,49 @@ class DownloadFile {
 
     return downloadFile;
   }
-
-  eqId(id: string) {
-    return id === this.id;
-  }
 }
 
-export class DownloadManager {
+export class DownloadManager implements SetupAble {
   downloads: DownloadFile[];
   downloadDirectory: string;
   sendProgression?: (progression: string) => void;
+  fileRepository: Repository<FileModel>;
 
   constructor(
     downloadDirectory: string,
+    fileRepository: Repository<FileModel>,
     sendProgression?: (progression: string) => void,
   ) {
     this.downloads = [];
     this.downloadDirectory = downloadDirectory;
     this.sendProgression = sendProgression;
+    this.fileRepository = fileRepository;
+  }
+
+  async setup() {
+    this.downloads = this.fileRepository.findAll().map((file) => {
+      return {
+        id: file.id,
+        url: file.url,
+        localFilePath: file.localPath,
+        progression: 100,
+      };
+    });
+    await Promise.resolve().then(() => {});
   }
 
   startDownload(url: string) {
     const downloadFile = DownloadFile.fromDownload(
       url,
       this.downloadDirectory,
+      this.fileRepository,
       this.sendProgression,
     );
-    this.downloads.push(downloadFile);
+    fileModelRepository.save({
+      url: downloadFile.url,
+      id: downloadFile.id,
+      localPath: downloadFile.localFilePath,
+    });
     return downloadFile;
   }
 
@@ -83,7 +108,7 @@ export class DownloadManager {
   }
 
   findById(id: string) {
-    return this.downloads.find((downloadFile) => downloadFile.eqId(id));
+    return fileModelRepository.findById(id);
   }
 
   getById(id: string) {
