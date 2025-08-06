@@ -1,6 +1,6 @@
 export class FileModel {
   id!: string;
-  url!: string;
+  url?: string;
   localPath?: string;
 
   constructor(init?: Partial<FileModel>) {

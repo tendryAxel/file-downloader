@@ -5,14 +5,16 @@ import { Repository } from "../src/repository/connection.ts";
 import { FileModel } from "../src/repository/models/fileModel.ts";
 import { fileModelRepository } from "../src/repository/fileRepoository.ts";
 import { SetupAble } from "../src/utils.ts";
+import { walk } from "https://deno.land/std@0.224.0/fs/walk.ts";
+import { findByDownloadedFile } from "../src/services/fileService.ts";
 
 class DownloadFile {
   id: string;
-  url: string;
+  url?: string;
   progression: number;
   localFilePath?: string;
 
-  constructor(url: string) {
+  constructor(url?: string) {
     this.id = randomUUID();
     this.url = url;
     this.progression = 0;
@@ -57,6 +59,13 @@ class DownloadFile {
 
     return downloadFile;
   }
+
+  static fromLocalFile(localPath: string): DownloadFile {
+    const downloadFile = new DownloadFile();
+    downloadFile.localFilePath = localPath;
+    downloadFile.progression = 100;
+    return downloadFile;
+  }
 }
 
 export class DownloadManager implements SetupAble {
@@ -77,15 +86,33 @@ export class DownloadManager implements SetupAble {
   }
 
   async setup() {
-    this.downloads = this.fileRepository.findAll().map((file) => {
-      return {
-        id: file.id,
-        url: file.url,
-        localFilePath: file.localPath,
-        progression: 100,
-      };
-    });
+    this.downloads = this.fileRepository.findAll().map(fileToDownloadFile);
     await Promise.resolve().then(() => {});
+  }
+
+  async fetchLocalDownloadFile() {
+    const filesScanned: DownloadFile[] = [];
+    for await (const dirEntry of walk(this.downloadDirectory)) {
+      if (dirEntry.isFile) {
+        filesScanned.push(DownloadFile.fromLocalFile(dirEntry.path));
+      }
+    }
+    return filesScanned;
+  }
+
+  syncLocalDownloadWithDatabase() {
+    this.fetchLocalDownloadFile().then((files) => {
+      files.forEach((file) => {
+        if (!file.localFilePath) return;
+
+        const correspondingFiles = findByDownloadedFile(file.localFilePath);
+        if (correspondingFiles.length === 0) {
+          fileModelRepository.save(file).catch((e) => console.error(e));
+        } else if (correspondingFiles.length >= 0) {
+          return;
+        }
+      });
+    });
   }
 
   startDownload(url: string) {
@@ -118,4 +145,18 @@ export class DownloadManager implements SetupAble {
     }
     return downloadFile;
   }
+
+  getDownloads() {
+    this.downloads = fileModelRepository.findAll().map(fileToDownloadFile);
+    return this.downloads;
+  }
 }
+
+const fileToDownloadFile = (file: FileModel): DownloadFile => {
+  return {
+    id: file.id,
+    url: file.url,
+    localFilePath: file.localPath,
+    progression: 100,
+  };
+};
